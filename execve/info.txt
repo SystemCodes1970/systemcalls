@@ -1,0 +1,73 @@
+HOW TO INVOKE ANOTHER PROGRAM ??
+    answer is exec system call
+
+    it basically replace the current process image with another.
+
+    p1 executing---exec(p2)-->-new process p2---executing p2---->
+
+    the contents before the exec()  are no longer available after system call.
+    it replace the context of old process(user - system - register){
+        user level - text,data,stack
+        system - prgram counter,stack pointer
+    }
+
+    ** but the PID and GID remains same. **
+    suppose p1s pid is: 1922
+    then p2s pid will also 1922
+
+    types of exec():
+                execl,exclp,execle, execv,execvp,execvpe
+                but all of this ultimetely calls execve()
+
+    syntax:
+        execve(name,argv,envp)
+        :where
+            name = name of the exe file being invoked
+            
+            argv = it is a pointer to array of character pointers
+            that provides arguments list to program.
+            
+            envp = enviroment for new program provided via envp
+                a pointer to array of character pointers where values
+                are stored in key=value format
+
+    system call syntax:
+
+        int execve(const char* path,char* const _Nullabel argv[],
+                    char cons* _Nullable envp)
+
+    
+
+->WORKING
+    
+    1) it gets the inode of executable file using namei algo
+    2) checks the exe file is executable (permission bits)
+    3) verifies the exe is load module in exe file headers
+    4) copy parameters from user address space to system
+        :argv and envp
+        as we know the contens before exec() are no longer accessible.
+        so we pass the argv and envp in old process so we've to copy from 
+        old user address space to new.
+
+    5) it detaches the regions of old process using detatchreg
+        :after removing the user level context and error occured then process leads
+        to termination of program
+        error could be: no space in kernel region table,
+        process size is excessing the limit of hardware executable
+
+    6) it allocates region for every section specified in exe file
+        using allocreg,attachreg, loadreg(if applicable)   
+         data region is divided in to two for bss and initilize data
+         then it allocates the region for stack for storing the old process contents
+         it clears the signal handler bits in the u area to zero
+         and ignoring signals are always ingonred.
+         at last it allocates region for stack
+
+    7)copy parameters form system to new process stack
+    8)initialize special setuid programms
+    9)initilize the system level registers:
+        programm counter to the starting address of program which is specified 
+        in exe file header and stack pointer to the direction of growth of stack.
+
+    10)release inode of exe file using iput
+
