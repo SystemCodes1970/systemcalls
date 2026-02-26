@@ -1,0 +1,50 @@
+The process can increase or decrease the size of data region 
+using brk system call
+
+    syntax: 
+        brk(endds)
+        where the end_data_segment (endds) is the highest value of the virtual address space
+        of data region. in simple terms it is a breakpoint
+    
+    -> int brk(void* addr)
+
+most users invoke the sbrk system call which is a C library routine.
+
+    syntax:
+        oldendds = sbrk(increment)
+        where increment sets the value of the ennds to the specified numbers of 
+        bytes specified in increment argument
+        and it returns the old value of the endds before the sbrk system call
+
+    -> void *sbrk(intptr_t increment);
+
+    malloc,calloc,realloc, sbrk is built on the top of the brk.
+
+    so where brk and sbrk memory allocates?
+    ans is heap section of the exe file.
+
+there are 2 cases related to sbrk 
+
+1) when the data region of the process is increasing as the result of system call
+    then virtual address space of newly allocated data region is contigious to the
+    virtual address space of old data region 
+    i.e. the virtual address of newly allocated region and old data retion is contigious
+    then it call the growreg and allocates the page table for the system call.
+    and increment the size of process in process table
+
+2) when the process wants to free the allocated resources 
+    then it does by growreg algorithm it discards the the resources and 
+    rewrite the process size in the PT.
+    if we try to access the address of freed resources then it incures the memory
+    fault
+
+
+*the kernel also increases or decreases the stack region using the brk call.
+at the time of invokation the kernel allocates the memory for stack to hold
+the argv and envp parameter.
+later as we call the user defined the functions in the program. then it allocates
+the memory when it encounters the stack overflow condition.
+where the stack tries to access the address outside of the stack region 
+and it incures the interrupt to the kernel and then kernel gets that
+it is the stack overflow condition when it compares the stack pointer and 
+size of the stack region.
